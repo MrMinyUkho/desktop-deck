@@ -17,3 +17,4 @@ config.json
 draft.json
 .env
 .env.*
+opencode.json
