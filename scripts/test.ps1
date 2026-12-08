@@ -1,0 +1,14 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
+$env:DOTNET_CLI_HOME = "$root\.tools\dotnet-home"
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$env:DOTNET_GENERATE_ASPNET_CERTIFICATE = 'false'
+& "$root\.tools\dotnet\dotnet.exe" restore tests/ProtocolTests --configfile "$root\NuGet.Config" -p:NuGetAudit=false
+if ($LASTEXITCODE -ne 0) { throw 'Protocol test restore failed' }
+& "$root\.tools\dotnet\dotnet.exe" run --project tests/ProtocolTests -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { throw 'Protocol tests failed' }
+& "$root\.tools\dotnet\dotnet.exe" restore tests/CoreTests --configfile "$root\NuGet.Config" -p:NuGetAudit=false
+if ($LASTEXITCODE -ne 0) { throw 'Core test restore failed' }
+& "$root\.tools\dotnet\dotnet.exe" run --project tests/CoreTests -c Release --no-restore
+if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0-windows10.0.19041.0</TargetFramework><UseWindowsForms>true</UseWindowsForms><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><NoWarn>CA1416</NoWarn></PropertyGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/Configuration.cs" Link="Configuration.cs" /><Compile Include="../../windows/DesktopDeck/WindowsApis.cs" Link="WindowsApis.cs" /><Compile Include="../../windows/DesktopDeck/AudioSessions.cs" Link="AudioSessions.cs" /><Compile Include="../../windows/DesktopDeck/DeckRuntime.cs" Link="DeckRuntime.cs" /><Compile Include="../../windows/TransportProbe/Ndjson.cs" Link="Ndjson.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/GpuMetrics.cs" Link="GpuMetrics.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/IconProcessor.cs" Link="IconProcessor.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/CoreAudioMonitor.cs" Link="CoreAudioMonitor.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/PreviewPainter.cs" Link="PreviewPainter.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/WidgetRules.cs" Link="WidgetRules.cs" /></ItemGroup>
+  <ItemGroup><Compile Include="../../windows/DesktopDeck/CpuUtility.cs" Link="CpuUtility.cs" /></ItemGroup>
+<ItemGroup><Compile Include="../../windows/DesktopDeck/NowPlaying.cs" Link="NowPlaying.cs" /><Compile Include="../../windows/DesktopDeck/DiagnosticLog.cs" Link="DiagnosticLog.cs" /></ItemGroup><ItemGroup><Compile Include="../../windows/DesktopDeck/DiskMetrics.cs" Link="DiskMetrics.cs" /></ItemGroup><ItemGroup><Compile Include="../../windows/DesktopDeck/ProfileLocation.cs" Link="ProfileLocation.cs" /></ItemGroup><ItemGroup><PackageReference Include="System.IO.Ports" Version="10.0.12" /></ItemGroup><ItemGroup><Compile Include="../../windows/DesktopDeck/PacketProtocol.cs" Link="PacketProtocol.cs" /><Compile Include="../../windows/DesktopDeck/DeckTransport.cs" Link="DeckTransport.cs" /></ItemGroup></Project>

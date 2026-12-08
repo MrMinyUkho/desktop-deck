@@ -1,0 +1,35 @@
+name: Windows build and code checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.404'
+      - name: Protocol checks
+        run: |
+          dotnet restore tests/ProtocolTests --configfile NuGet.Config -p:NuGetAudit=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/ProtocolTests -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Core checks (no audio/GPU hardware required)
+        run: |
+          dotnet restore tests/CoreTests --configfile NuGet.Config -p:NuGetAudit=false
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet run --project tests/CoreTests -c Release --no-restore
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build Windows app
+        run: dotnet publish windows/DesktopDeck/DesktopDeck.csproj -c Release -o dist/windows --configfile NuGet.Config -p:NuGetAudit=false
