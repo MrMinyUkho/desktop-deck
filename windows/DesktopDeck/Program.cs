@@ -14,7 +14,7 @@ static class Program
             return;
         }
         if (args.Contains("--quit")) return;
-        using var context = new DeckContext(ProfileLocation.Open(), args.Contains("--configure"));
+        using var context = new DeckContext(ProfileLocation.Open(), args.Contains("--configure"),args.Contains("--game-mode"));
         Application.Run(context);
     }
 }
@@ -33,12 +33,12 @@ sealed class DeckContext : ApplicationContext
     readonly EventWaitHandle configureRequest = new(false, EventResetMode.AutoReset, "Local\\DesktopDeck_" + Environment.UserName + "_configure");
     readonly EventWaitHandle quitRequest = new(false, EventResetMode.AutoReset, "Local\\DesktopDeck_" + Environment.UserName + "_quit");
     readonly RegisteredWaitHandle configureWait, quitWait;
-    public DeckContext(ConfigStore store, bool configure)
+    public DeckContext(ConfigStore store, bool configure,bool gameMode=false)
     {
         _ = dispatcher.Handle;
         configureWait = ThreadPool.RegisterWaitForSingleObject(configureRequest, (_, _) => { if (!exiting) dispatcher.BeginInvoke(OpenEditor); }, null, -1, false);
         quitWait = ThreadPool.RegisterWaitForSingleObject(quitRequest, (_, _) => { if (!exiting) dispatcher.BeginInvoke(ExitThread); }, null, -1, false);
-        runtime = new DeckRuntime(store);
+        runtime = new DeckRuntime(store){GameMode=gameMode};
         var menu = new ContextMenuStrip(); status.Enabled = false;
         menu.Items.Add(status); menu.Items.Add("Configure / Settings", null, (_, _) => OpenEditor());
         menu.Items.Add("Переподключить планшет", null, (_, _) => runtime.Reconnect());

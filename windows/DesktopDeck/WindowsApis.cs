@@ -87,7 +87,7 @@ public static partial class CoreAudio
         => With(microphone, endpoint => { var context = Guid.Empty; if (volume.HasValue) endpoint.SetMasterVolumeLevelScalar(Math.Clamp(volume.Value, 0, 1), ref context); if (muted.HasValue) endpoint.SetMute(muted.Value, ref context); return true; });
     static T With<T>(bool microphone, Func<IAudioEndpointVolume, T> action)
     {
-        var enumerator = (IMMDeviceEnumerator)new Enumerator(); IMMDevice? device = null; object? value = null;
+        var enumerator = (IMMDeviceEnumerator)AudioInterop.CreateDeviceEnumerator(); IMMDevice? device = null; object? value = null;
         try
         {
             enumerator.GetDefaultAudioEndpoint(microphone ? 1 : 0, microphone ? 2 : 1, out device);
@@ -96,7 +96,6 @@ public static partial class CoreAudio
         }
         finally { if (value != null) Marshal.ReleaseComObject(value); if (device != null) Marshal.ReleaseComObject(device); Marshal.ReleaseComObject(enumerator); }
     }
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class Enumerator { }
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)] interface IMMDeviceEnumerator
     {
         void EnumAudioEndpoints(int flow, int mask, out IntPtr devices);

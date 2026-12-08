@@ -20,7 +20,7 @@ public static partial class CoreAudio
                 {
                     if(enumerator==null)
                     {
-                        var candidate=(IMMDeviceEnumerator)new Enumerator();
+                        var candidate=(IMMDeviceEnumerator)AudioInterop.CreateDeviceEnumerator();
                         try{candidate.RegisterEndpointNotificationCallback(changes);enumerator=candidate;}
                         catch{Marshal.ReleaseComObject(candidate);throw;}
                     }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.1 Windows mixer discovery fix
+
+- Fix shared MMDeviceEnumerator COM activation when master volume monitoring and session enumeration run together.
+- Preserve transition-only audio/session error diagnostics and add the coexistence regression check.
+- Confirm discovery and app icons on the physical tablet without changing playback volume.
+- Android 0.4.0 remains compatible.
+
 ## 0.4.0 public preview
 
 - First public source import with MIT license and generic connection defaults.

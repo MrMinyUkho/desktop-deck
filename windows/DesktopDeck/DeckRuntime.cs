@@ -24,6 +24,7 @@ public sealed class DeckRuntime : IDisposable
     int connectedFlag;
     long controlRevision;
     long lastSliderLog;
+    string lastAudioDiagnostic="";
     int diagnosticsRequested=1;
     public void CollectTabletLogs()=>Interlocked.Exchange(ref diagnosticsRequested,1);
     volatile string activeScreen;
@@ -41,7 +42,7 @@ public sealed class DeckRuntime : IDisposable
     public string? Asset(string id)=>assets.TryGet(id,out var value)?value:null;
     public DeckRuntime(ConfigStore store)
     {
-        audioSessions=new AudioSessions(assets);DiagnosticLog.Write("application.start","0.4.0");this.store = store; config = store.Load();config.MigrateCompactWidgets(); activeScreen = config.DefaultScreenId;
+        audioSessions=new AudioSessions(assets);DiagnosticLog.Write("application.start","0.4.1");this.store = store; config = store.Load();config.MigrateCompactWidgets(); activeScreen = config.DefaultScreenId;
         store.Save(config); runner = Task.Run(RunAsync);
     }
     void SetStatus(string status) { DiagnosticLog.Write("connection",status.StartsWith("Ожидание USB")?"waiting":"status changed"); Status = status+(store.LoadWarning.Length>0?" · "+store.LoadWarning:""); try { File.WriteAllText(store.PathFor("connection-status.txt"), DateTimeOffset.Now.ToString("O") + " " + Status); } catch (IOException) { } Changed?.Invoke(); }
@@ -107,7 +108,7 @@ public sealed class DeckRuntime : IDisposable
                             case "active_screen":
                                 var screen = root.GetProperty("screenId").GetString();
                                 if (Config.Screens.Any(s => s.Id == screen)) activeScreen = screen!;
-                                visible = !root.TryGetProperty("visible", out var vis) || vis.GetBoolean(); break;
+                                visible = !root.TryGetProperty("visible", out var vis) || vis.GetBoolean();DiagnosticLog.Write("screen.active",activeScreen+" visible="+visible); break;
                             case "command": await Command(root, wire, commandSession, session.Token); break;
                             case "diagnostics":
                                 var log=root.GetProperty("text").GetString()??"";if(log.Length>18000)throw new InvalidDataException("Diagnostic log too large");
@@ -167,7 +168,7 @@ public sealed class DeckRuntime : IDisposable
                             if (visible && widgets.Any(w => w.Type == "microphone"))
                             { try { values["micMuted"] = audioEndpoints.Read(true)?.Muted; } catch { values["micMuted"] = null; } }
                             if(visible && widgets.Any(w=>w.Type is "application_volume" or "audio_mixer"))
-                            {try{values["sessions"]=audioSessions.Snapshot();}catch{values["sessions"]=Array.Empty<object>();}}
+                            {try{var list=audioSessions.Snapshot();values["sessions"]=list;var diagnostic=$"screen={activeScreen} count={list.Count} enumerated={audioSessions.EnumeratedCount} skipped={audioSessions.SkippedCount} error={audioSessions.LastFailure}";if(diagnostic!=lastAudioDiagnostic){lastAudioDiagnostic=diagnostic;DiagnosticLog.Write("audio.sessions",diagnostic);}}catch(Exception e){values["sessions"]=Array.Empty<object>();var diagnostic=e.GetType().Name+" 0x"+e.HResult.ToString("X8")+" "+e.Message;if(diagnostic!=lastAudioDiagnostic){lastAudioDiagnostic=diagnostic;DiagnosticLog.Write("audio.sessions.error",diagnostic);}}}
                             else audioSessions.Suspend();
                             if(sample&&widgets.Any(w=>w.Type=="disk_usage"))values["disks"]=disks.Sample();
                             if(visible&&widgets.Any(w=>w.Type=="media_controls"))await nowPlaying.ReadAsync(values);

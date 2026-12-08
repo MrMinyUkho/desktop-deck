@@ -13,7 +13,7 @@ Real screenshot of the maintainer's tablet, published with permission. CPU/GPU/R
 
 - Launch applications, shortcuts, folders, and configured RDP files with their Windows icons.
 - Adjust master volume, microphone mute, per-application volume, and tablet brightness.
-- Experimental compact volume mixer with application icons, mute buttons, pages, and resizable 4/6/8-row layouts. **Known issue: application/session discovery is currently reported broken on the test device; a fix is pending.**
+- Experimental compact volume mixer with application icons, mute buttons, pages, and resizable 4/6/8-row layouts. **The empty-session discovery bug is fixed in Windows 0.4.1; update the Windows component if you use the first preview.**
 - View CPU, GPU, RAM, and local disk capacity; control the current Windows media session.
 - Create multiple screens in the Windows editor. Move and resize widgets on a grid, then save to the tablet.
 - Keep profiles and backups next to the EXE in `data/<Windows username>`.

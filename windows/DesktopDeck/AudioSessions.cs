@@ -14,6 +14,9 @@ public sealed class AudioSessions : IDisposable
     string deviceId = "";
     long nextDeviceCheck;
     volatile bool dirty = true;
+    public int EnumeratedCount{get;private set;}
+    public int SkippedCount{get;private set;}
+    public string LastFailure{get;private set;}="";
     public bool IncludeIcons{get;set;}=true;
     sealed record Entry(IControl Control, string Name, Events Callback,string IconId);
     readonly AssetCatalog assets;
@@ -51,7 +54,7 @@ public sealed class AudioSessions : IDisposable
         if(Environment.TickCount64>=nextDeviceCheck || manager==null)
         {
             nextDeviceCheck=Environment.TickCount64+5000;
-            var enumerator=(IEnum)new Enumerator();IDevice? device=null;
+            var enumerator=(IEnum)AudioInterop.CreateDeviceEnumerator();IDevice? device=null;
             try
             {
                 enumerator.GetDefaultAudioEndpoint(0,1,out device);device.GetId(out string id);
@@ -67,7 +70,7 @@ public sealed class AudioSessions : IDisposable
         manager.GetSessionEnumerator(out var sessions);
         try
         {
-            sessions.GetCount(out int count);
+            sessions.GetCount(out int count);EnumeratedCount=count;SkippedCount=0;LastFailure="";
             for(int i=0;i<Math.Min(count,128);i++)
             {
                 sessions.GetSession(i,out var control);
@@ -79,7 +82,7 @@ public sealed class AudioSessions : IDisposable
                     if(pid!=0)try{using var process=Process.GetProcessById((int)pid);name=process.ProcessName;try{iconPath=process.MainModule?.FileName??"";}catch(System.ComponentModel.Win32Exception){iconPath="";}}catch(ArgumentException){Marshal.ReleaseComObject(control);continue;}
                     var callback=new Events(()=>dirty=true);control.RegisterAudioSessionNotification(callback);entries.Add(new(control,name,callback,IncludeIcons?IconFor(iconPath):""));
                 }
-                catch { Marshal.ReleaseComObject(control); }
+                catch(Exception e) {SkippedCount++;LastFailure=e.GetType().Name+" 0x"+e.HResult.ToString("X8"); Marshal.ReleaseComObject(control); }
             }
             dirty=false;
         }
@@ -111,7 +114,6 @@ public sealed class AudioSessions : IDisposable
         public int OnStateChanged(int state){changed();return 0;}
         public int OnSessionDisconnected(int reason){changed();return 0;}
     }
-    [ComImport,Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]class Enumerator{}
     [ComImport,Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]interface IEnum
     {void EnumAudioEndpoints(int flow,int mask,out IntPtr devices);void GetDefaultAudioEndpoint(int flow,int role,out IDevice device);}
     [ComImport,Guid("D666063F-1587-4E43-81F1-B948E807363F"),InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]interface IDevice
