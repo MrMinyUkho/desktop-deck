@@ -12,9 +12,31 @@ public abstract class DeckTransport:IAsyncDisposable
     public static async Task<DeckTransport> Open(DeckSettings settings,CancellationToken token)
     {
         if(settings.ConnectionKind=="serial")return new UartDeckTransport(settings,token);
+        if(settings.ConnectionKind=="wifi")return await TcpDeckTransport.Open(settings,token);
         return await AdbDeckTransport.Open(settings,token);
     }
 }
+
+public sealed class TcpDeckTransport:DeckTransport
+{
+    readonly TcpClient client=new(){NoDelay=true};
+    TcpDeckTransport(){}
+    public override Stream Stream=>client.GetStream();
+    public override bool IsSerial=>false;
+    public new static async Task<DeckTransport> Open(DeckSettings settings,CancellationToken token)
+    {
+        var result=new TcpDeckTransport();
+        try{
+            if(string.IsNullOrWhiteSpace(settings.Host))throw new IOException("Укажите IP-адрес планшета");
+            using var deadline=CancellationTokenSource.CreateLinkedTokenSource(token);deadline.CancelAfter(5000);
+            try{await result.client.ConnectAsync(settings.Host,settings.TcpPort,deadline.Token);}
+            catch(OperationCanceledException) when(!token.IsCancellationRequested){throw new IOException("Планшет не отвечает: "+settings.Host+":"+settings.TcpPort);}
+            return result;
+        }catch{await result.DisposeAsync();throw;}
+    }
+    public override ValueTask DisposeAsync(){client.Dispose();return ValueTask.CompletedTask;}
+}
+
 public sealed class UartDeckTransport:DeckTransport
 {
     readonly SerialPort port;

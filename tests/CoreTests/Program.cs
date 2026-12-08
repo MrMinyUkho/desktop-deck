@@ -54,7 +54,7 @@ Invalid("unknown widget type rejected", c => c.Screens[0].Widgets[0].Type="javas
 Invalid("missing default screen rejected", c => c.DefaultScreenId="missing");
 Invalid("invalid color rejected", c => c.Screens[0].Widgets[0].Accent="red");
 Invalid("small monitor rejected", c => c.Screens[0].Widgets.Single(w=>w.Type=="system_monitor").RowSpan=1);
-Invalid("game telemetry interval rejected", c => c.Settings.GameTelemetrySeconds=1);
+Invalid("game telemetry interval rejected", c => c.Settings.GameTelemetryMilliseconds=50);
 Test("persistence backup and corruption recovery", () => {
     string directory=Path.Combine(Path.GetTempPath(),"deck-tests-"+Guid.NewGuid().ToString("N"));
     try {

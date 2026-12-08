@@ -34,7 +34,7 @@ public final class DeckActivity extends Activity {
     final ArrayList<Tile> tiles = new ArrayList<Tile>();
     final ThreadPoolExecutor events = new ThreadPoolExecutor(1,1,0L,TimeUnit.MILLISECONDS,new ArrayBlockingQueue<Runnable>(8),new ThreadPoolExecutor.AbortPolicy());
     FrameLayout root;
-    TextView connectionLabel;
+    TextView connectionLabel, addressView;
     LinearLayout navigation;
     DeckGrid grid;
     int battery = -1; boolean charging;
@@ -47,7 +47,7 @@ public final class DeckActivity extends Activity {
     final HashSet<String> resourceIds = new HashSet<String>();
 
     @Override public void onCreate(Bundle saved) {
-        super.onCreate(saved);journal("activity.start","0.4.0");
+        super.onCreate(saved);journal("activity.start","0.5.0");
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().getDecorView().setSystemUiVisibility(5894);
         root = new FrameLayout(this); root.setBackgroundColor(Color.rgb(9,9,9)); setContentView(root);
@@ -57,6 +57,8 @@ public final class DeckActivity extends Activity {
         connectionLabel = text("Waiting for USB",15,Color.rgb(163,230,53)); header.addView(connectionLabel);
         grid = new DeckGrid(); body.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
         navigation = new LinearLayout(this); navigation.setGravity(Gravity.CENTER_VERTICAL); body.addView(navigation,new LinearLayout.LayoutParams(-1,48));
+        addressView = text("",26,Color.rgb(242,242,242)); addressView.setGravity(Gravity.CENTER); addressView.setPadding(40,24,40,24); addressView.setBackgroundColor(Color.argb(220,9,9,9));
+        FrameLayout.LayoutParams addressParams = new FrameLayout.LayoutParams(-2,-2); addressParams.gravity = Gravity.CENTER; root.addView(addressView,addressParams);
         brightness = getPreferences(0).getFloat("brightness", .8f); setBrightness(brightness);
         activeId = getPreferences(0).getString("screen", "");
         try { config = new JSONObject(new String(new AtomicFile(new File(getFilesDir(),"config.json")).readFully(),"UTF-8")); validate(config); revision=config.getLong("revision"); render(); } catch (Exception e) { config=null; connectionLabel.setText("Waiting for Windows configuration"); }
@@ -68,9 +70,17 @@ public final class DeckActivity extends Activity {
     TextView text(String value,int size,int color) { TextView v=new TextView(this); v.setText(value); v.setTextSize(size); v.setTextColor(color); v.setGravity(Gravity.CENTER_VERTICAL); return v; }
     void setBrightness(float value) { brightness=Math.max(.05f,Math.min(1,value)); WindowManager.LayoutParams p=getWindow().getAttributes(); p.screenBrightness=brightness; getWindow().setAttributes(p); }
     void repaint() { if (foreground) { for (Tile tile:tiles) tile.refreshIfChanged(); updateConnection(); } }
-    void updateConnection() { String next=(connected?"USB Connected":"Disconnected")+"   ·   "+(battery<0?"—":battery+"%")+(charging?" +":"");if(!next.contentEquals(connectionLabel.getText())){connectionLabel.setText(next);connectionLabel.setTextColor(connected?Color.rgb(163,230,53):Color.rgb(239,68,68));} }
+    volatile String address;
+    static String localAddress() {
+        try { for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
+            if (!n.isUp() || n.isLoopback()) continue;
+            for (InetAddress a : Collections.list(n.getInetAddresses())) if (a instanceof Inet4Address && a.isSiteLocalAddress()) return a.getHostAddress();
+        }} catch (Exception ignored) {}
+        return null;
+    }
+    void updateConnection() { address=localAddress();addressView.setVisibility(connected?View.GONE:View.VISIBLE);if(!connected)addressView.setText("Waiting for Windows\n"+(address==null?"no network":address+":8765"));String next=(connected?"Connected":"Disconnected")+"   ·   "+(battery<0?"—":battery+"%")+(charging?" +":"");if(!next.contentEquals(connectionLabel.getText())){connectionLabel.setText(next);connectionLabel.setTextColor(connected?Color.rgb(163,230,53):Color.rgb(239,68,68));} }
     final BroadcastReceiver batteryReceiver=new BroadcastReceiver() { public void onReceive(Context c,Intent i) { int scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,100); battery=100*i.getIntExtra(BatteryManager.EXTRA_LEVEL,0)/Math.max(1,scale); charging=i.getIntExtra(BatteryManager.EXTRA_PLUGGED,0)!=0; repaint(); } };
-    final Runnable clock=new Runnable() { public void run() { if (!running) return; if(foreground) { for(Tile t:tiles) if(t.type.equals("clock")) t.invalidate(); } ui.postDelayed(this,60000-System.currentTimeMillis()%60000); } };
+    final Runnable clock=new Runnable() { public void run() { if (!running) return; if(foreground) { updateConnection(); for(Tile t:tiles) if(t.type.equals("clock")) t.invalidate(); } ui.postDelayed(this,60000-System.currentTimeMillis()%60000); } };
 
     void render() throws JSONException {
         JSONArray screens=config.getJSONArray("screens"); JSONObject selected=null;
@@ -120,7 +130,7 @@ public final class DeckActivity extends Activity {
     }
     void serve() {
         try {
-            ServerSocket listener=new ServerSocket();server=listener;listener.setReuseAddress(true);listener.bind(new InetSocketAddress(InetAddress.getByName("127.0.0.1"),8765),1);
+            ServerSocket listener=new ServerSocket();server=listener;listener.setReuseAddress(true);listener.bind(new InetSocketAddress(8765),1);
             if(!running){close(listener);return;}
             while(running) {
                 Socket socket=listener.accept();client=socket;
