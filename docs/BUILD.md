@@ -41,3 +41,13 @@ $env:DOTNET_CLI_HOME="$PWD/.tools/dotnet-home"
 ```
 
 Distribute the entire output, including runtimes, plus LICENSE and third-party notices. Exclude data, logs, profiles, signing keys and PDBs from published ZIPs. Copy updated application files over an existing installation without deleting its data directory. The public source is a clean initial import, not the private development chat/history.
+
+## Android disconnects during synchronization
+
+Windows EOF/transport-aborted messages do not identify the Android cause. The system crash buffer may contain only unrelated applications because Desktop Deck catches transport exceptions in its own bounded journal. Quit the Windows tray app first, then collect that journal without root or resetting app data:
+
+```powershell
+./scripts/collect-tablet-log.ps1 -Serial YOUR_SERIAL -Adb 'C:\Tools\platform-tools\adb.exe'
+```
+
+The helper creates one temporary adb forward, requests the existing diagnostics protocol, saves at most18K characters under .tools/diagnostics and removes only its own forward. It does not send configuration or audio commands. Review the output before sharing it. This diagnostic helper is not proof of Android15 compatibility and does not claim to fix a disconnect by itself.
