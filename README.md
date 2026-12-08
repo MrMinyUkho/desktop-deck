@@ -5,13 +5,15 @@ Turn an Android tablet into a configurable control panel for your Windows PC ove
 **Early preview · Windows + native Android · MIT license**
 [Русская инструкция](README.ru.md) · [Download preview builds](https://github.com/stefanleeeee/desktop-deck/releases) · [Build from source](docs/BUILD.md) · [Protocol / UART](docs/UART-MODULES.ru.md)
 
-![Desktop Deck preview with illustrative values](docs/images/preview.png)
+![Real Desktop Deck tablet layout in everyday use](docs/images/daily-use.png)
+
+Real screenshot of the maintainer's tablet, published with permission. CPU/GPU/RAM, disk space and the track were live at capture. This is a customized layout; listed applications are not bundled.
 
 ## What it does
 
 - Launch applications, shortcuts, folders, and configured RDP files with their Windows icons.
 - Adjust master volume, microphone mute, per-application volume, and tablet brightness.
-- Use a compact volume mixer with application icons, mute buttons, pages, and resizable 4/6/8-row layouts.
+- Experimental compact volume mixer with application icons, mute buttons, pages, and resizable 4/6/8-row layouts. **Known issue: application/session discovery is currently reported broken on the test device; a fix is pending.**
 - View CPU, GPU, RAM, and local disk capacity; control the current Windows media session.
 - Create multiple screens in the Windows editor. Move and resize widgets on a grid, then save to the tablet.
 - Keep profiles and backups next to the EXE in `data/<Windows username>`.
@@ -45,6 +47,8 @@ The app stays in the Windows tray. Double-click its tray icon to configure it; c
 - Use screen settings to add screens and adjust grid density. Select a GPU explicitly for GPU monitoring.
 
 Keep the entire `data` directory when updating or moving the app. Your profile can contain local paths and script arguments: do not upload it to public issues. Signing keys, personal profiles, and development session logs are not included in this repository or its downloads.
+
+See [known issues](docs/KNOWN_ISSUES.md) before trying the preview.
 
 ## Compatibility and limits
 

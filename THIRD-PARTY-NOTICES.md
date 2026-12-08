@@ -9,4 +9,4 @@ Desktop Deck's own source is MIT licensed. Other components remain under their u
 - Eclipse Temurin/OpenJDK build tooling is obtained separately; it is not redistributed in Desktop Deck downloads. https://adoptium.net/about/
 - ADB is not included in releases; download Android Platform Tools from Google.
 
-Application icons extracted on a user's computer belong to their respective owners and are not bundled as an icon pack. The default preview image uses generated fixture values and code-drawn symbols, not real user telemetry. Windows release archives include runtime license/notice files in their licenses directory.
+Application icons extracted on a user's computer belong to their respective owners and are not bundled as an icon pack. The README daily-use screenshot shows the maintainer's own layout and telemetry at capture, published with explicit permission. The older generated preview uses fixture values. Windows release archives include runtime license/notice files in their licenses directory.
