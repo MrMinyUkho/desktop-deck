@@ -1,6 +1,6 @@
 # USB transport probe v1 (phase 1 only)
 
-Android listens on **127.0.0.1:8765**. Windows allocates an unused local port with `adb -s SERIAL forward tcp:0 tcp:8765`. Only that forwarding is removed on exit. ADB server remains running.
+Android listens on **0.0.0.0:8765**. Windows allocates an unused local port with `adb -s SERIAL forward tcp:0 tcp:8765`. Only that forwarding is removed on exit. ADB server remains running.
 
 One persistent TCP stream per connection. UTF-8 NDJSON, newline byte 0x0A, maximum 65,536 bytes before newline, protocol `v=1`, string `type`, unique string `id` (1–128 characters). Windows validates strict UTF-8 and depth <=16. This diagnostic is not the production protocol: Android's org.json parser still requires stricter schema/depth validation before phase 2.
 
