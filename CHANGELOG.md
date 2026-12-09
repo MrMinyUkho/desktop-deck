@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 Wi-Fi transport
+
+- Add a Wi-Fi (TCP) connection mode alongside USB/ADB and UART: the connection dialog takes the tablet IP and port (default 8765), with a 5-second connect timeout.
+- Android server now listens on all interfaces, so USB/ADB forwarding keeps working and the tablet is also reachable over the local network. There is no authentication; use only on a trusted home network.
+- Android starts Desktop Deck automatically after boot (`RECEIVE_BOOT_COMPLETED`). Open the app once after installing so Android allows the receiver; some vendor firmwares require allowing autostart manually.
+- While no Windows connection exists the tablet shows its local IP address and port in the centre of the screen; the header status is now transport-neutral ("Connected").
+- Monitoring refresh interval is configurable in milliseconds (100–5000) for normal and game mode in the connection dialog. Settings are renamed to `TelemetryMilliseconds` / `GameTelemetryMilliseconds`; previous `*Seconds` values are not migrated and defaults (2000 / 5000 ms) apply. Heartbeat pings are now independent of the telemetry interval (every 2 seconds).
+- Fix the Windows settings dialogs: text boxes and numeric fields no longer render white text on a white background in the dark theme.
+- Windows and Android must both be updated to use Wi-Fi mode.
+
 ## 0.4.1 Windows mixer discovery fix
 
 - Fix shared MMDeviceEnumerator COM activation when master volume monitoring and session enumeration run together.

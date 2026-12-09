@@ -1,6 +1,6 @@
 # Desktop Deck
 
-Turn an Android tablet into a configurable control panel for your Windows PC over USB.
+Turn an Android tablet into a configurable control panel for your Windows PC over USB or your local Wi-Fi network.
 
 **Early preview · Windows + native Android · MIT license**
 [Русская инструкция](README.ru.md) · [Download preview builds](https://github.com/stefanleeeee/desktop-deck/releases) · [Build from source](docs/BUILD.md) · [Protocol / UART](docs/UART-MODULES.ru.md)
@@ -18,6 +18,9 @@ Real screenshot of the maintainer's tablet, published with permission. CPU/GPU/R
 - Create multiple screens in the Windows editor. Move and resize widgets on a grid, then save to the tablet.
 - Keep profiles and backups next to the EXE in `data/<Windows username>`.
 - Separate logical Modules from PNG Assets; optional COM/UART transport can run without image assets.
+
+- **New in 0.5.0:** connect over Wi-Fi (TCP) without ADB. The tablet starts Desktop Deck after boot and shows its IP address and port while waiting for Windows; enter that address in **Настройки подключения** and choose "Планшет по Wi-Fi (TCP)". Open the app on the tablet once after installing so autostart works. The Wi-Fi mode has no authentication, so use it only on a trusted home network.
+- **New in 0.5.0:** monitoring refresh interval is configurable from 100 to 5000 ms; the settings dialog no longer shows white text on a white background.
 
 No screen streaming, Android layout editor, cloud service, or Wi-Fi ADB is required. The Windows editor currently uses Russian labels.
 

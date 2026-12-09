@@ -42,7 +42,7 @@ public sealed class DeckRuntime : IDisposable
     public string? Asset(string id)=>assets.TryGet(id,out var value)?value:null;
     public DeckRuntime(ConfigStore store)
     {
-        audioSessions=new AudioSessions(assets);DiagnosticLog.Write("application.start","0.4.1");this.store = store; config = store.Load();config.MigrateCompactWidgets(); activeScreen = config.DefaultScreenId;
+        audioSessions=new AudioSessions(assets);DiagnosticLog.Write("application.start","0.5.0");this.store = store; config = store.Load();config.MigrateCompactWidgets(); activeScreen = config.DefaultScreenId;
         store.Save(config); runner = Task.Run(RunAsync);
     }
     void SetStatus(string status) { DiagnosticLog.Write("connection",status.StartsWith("Ожидание USB")?"waiting":"status changed"); Status = status+(store.LoadWarning.Length>0?" · "+store.LoadWarning:""); try { File.WriteAllText(store.PathFor("connection-status.txt"), DateTimeOffset.Now.ToString("O") + " " + Status); } catch (IOException) { } Changed?.Invoke(); }
@@ -58,7 +58,7 @@ public sealed class DeckRuntime : IDisposable
         DiagnosticLog.Write("config.saved","revision "+copy.Revision);Volatile.Write(ref config, copy); SetStatus("Сохранено; ожидается синхронизация");
         if (!copy.Screens.Any(s => s.Id == activeScreen)) activeScreen = copy.DefaultScreenId;
         // Existing session notices revision change on its next heartbeat.
-        if(copy.Settings.Serial!=previous.Settings.Serial||copy.Settings.AdbPath!=previous.Settings.AdbPath||copy.Settings.ConnectionKind!=previous.Settings.ConnectionKind||copy.Settings.ComPort!=previous.Settings.ComPort||copy.Settings.BaudRate!=previous.Settings.BaudRate||copy.Settings.TransmitAssets!=previous.Settings.TransmitAssets)Reconnect();
+        if(copy.Settings.Serial!=previous.Settings.Serial||copy.Settings.AdbPath!=previous.Settings.AdbPath||copy.Settings.ConnectionKind!=previous.Settings.ConnectionKind||copy.Settings.Host!=previous.Settings.Host||copy.Settings.TcpPort!=previous.Settings.TcpPort||copy.Settings.ComPort!=previous.Settings.ComPort||copy.Settings.BaudRate!=previous.Settings.BaudRate||copy.Settings.TransmitAssets!=previous.Settings.TransmitAssets)Reconnect();
     }
     public void Reconnect() { connection?.Cancel(); }
     async Task RunAsync()
@@ -70,7 +70,7 @@ public sealed class DeckRuntime : IDisposable
             connection = session;
             try
             {
-                SetStatus(settings.ConnectionKind=="serial"?"Подключение "+settings.ComPort:"Подключение "+settings.Serial);
+                SetStatus(settings.ConnectionKind=="serial"?"Подключение "+settings.ComPort:settings.ConnectionKind=="wifi"?"Подключение "+settings.Host:"Подключение "+settings.Serial);
                 await using var transport=await DeckTransport.Open(settings,session.Token);
                 var wire=new Ndjson(transport.Stream);PeerCapabilities peer=new(!transport.IsSerial,!transport.IsSerial,!transport.IsSerial,transport.IsSerial?8192:Ndjson.MaxBytes);
                 var hello = Guid.NewGuid().ToString("N");
@@ -87,7 +87,7 @@ public sealed class DeckRuntime : IDisposable
                 }
                 audioSessions.IncludeIcons=peer.Assets;
                 var assetSender=new AssetSender(cachedIcons);
-                SetStatus((transport.IsSerial?"UART":"USB")+" Connected; синхронизация…");CollectTabletLogs();
+                SetStatus((transport.IsSerial?"UART":settings.ConnectionKind=="wifi"?"Wi-Fi":"USB")+" Connected; синхронизация…");CollectTabletLogs();
                 Volatile.Write(ref connectedFlag,1);
                 long sentRevision = 0;
                 string resolvedGpuId="";
@@ -102,7 +102,7 @@ public sealed class DeckRuntime : IDisposable
                         switch (type)
                         {
                             case "config_ack":
-                                if (root.GetProperty("revision").GetInt64() == Config.Revision && root.GetProperty("ok").GetBoolean()) SetStatus((transport.IsSerial?"UART":"USB")+" Connected · конфигурация синхронизирована");
+                                if (root.GetProperty("revision").GetInt64() == Config.Revision && root.GetProperty("ok").GetBoolean()) SetStatus((transport.IsSerial?"UART":settings.ConnectionKind=="wifi"?"Wi-Fi":"USB")+" Connected · конфигурация синхронизирована");
                                 else SetStatus("Ошибка применения конфигурации: " + root.ToString());
                                 break;
                             case "active_screen":
@@ -129,7 +129,7 @@ public sealed class DeckRuntime : IDisposable
                     Interlocked.Increment(ref controlRevision);Volatile.Write(ref latestState,updated);Changed?.Invoke();
                     if(Interlocked.Exchange(ref sendingMedia,1)!=0)return;
                     _=Task.Run(async()=>{
-                        try{await wire.WriteAsync(new{v=1,type="state",id=Guid.NewGuid().ToString("N"),controlRevision=Interlocked.Read(ref controlRevision),validForSeconds=Config.Settings.GameTelemetrySeconds+10,values=LatestState},session.Token);}
+                        try{await wire.WriteAsync(new{v=1,type="state",id=Guid.NewGuid().ToString("N"),controlRevision=Interlocked.Read(ref controlRevision),validForSeconds=(int)Math.Ceiling(Config.Settings.GameTelemetryMilliseconds/1000.0)+10,values=LatestState},session.Token);}
                         catch(Exception e)when(e is IOException or OperationCanceledException or ObjectDisposedException){}
                         finally{Volatile.Write(ref sendingMedia,0);}
                     });
@@ -137,7 +137,7 @@ public sealed class DeckRuntime : IDisposable
                 nowPlaying.PlaybackChanged+=PlaybackChanged;
                 try
                 {
-                    long nextTelemetry = 0;
+                    long nextTelemetry = 0, nextPing = 0;
                     while (!session.IsCancellationRequested)
                     {
                         if (receive.IsCompleted) await receive;
@@ -176,12 +176,16 @@ public sealed class DeckRuntime : IDisposable
                             await assetSender.Synchronize(wire,current,assets,sessionIcons,peer,session.Token);
                             if(!peer.Assets&&values.GetValueOrDefault("sessions") is IEnumerable<AudioSessions.SessionInfo> logicalSessions)values["sessions"]=logicalSessions.Select(s=>new AudioSessions.SessionInfo(s.Name,s.Volume,s.Muted)).ToList();
                             Volatile.Write(ref latestState,values);
-                            await wire.WriteAsync(new { v = 1, type = "state", id = Guid.NewGuid().ToString("N"),controlRevision=stateControlRevision, validForSeconds=(GameMode?current.Settings.GameTelemetrySeconds:current.Settings.TelemetrySeconds)+10,values }, session.Token);
-                            nextTelemetry = Environment.TickCount64 + (GameMode ? current.Settings.GameTelemetrySeconds : current.Settings.TelemetrySeconds) * 1000L;
+                            await wire.WriteAsync(new { v = 1, type = "state", id = Guid.NewGuid().ToString("N"),controlRevision=stateControlRevision, validForSeconds=(int)Math.Ceiling((GameMode?current.Settings.GameTelemetryMilliseconds:current.Settings.TelemetryMilliseconds)/1000.0)+10,values }, session.Token);
+                            nextTelemetry = Environment.TickCount64 + (GameMode ? current.Settings.GameTelemetryMilliseconds : current.Settings.TelemetryMilliseconds);
                         }
                         if(peer.Diagnostics&&Interlocked.Exchange(ref diagnosticsRequested,0)!=0)await wire.WriteAsync(new{v=1,type="diagnostics_request",id=Guid.NewGuid().ToString("N")},session.Token);
-                        await wire.WriteAsync(new { v = 1, type = "ping", id = Guid.NewGuid().ToString("N") }, session.Token);
-                        await Task.Delay(2000, session.Token);
+                        if (Environment.TickCount64 >= nextPing)
+                        {
+                            await wire.WriteAsync(new { v = 1, type = "ping", id = Guid.NewGuid().ToString("N") }, session.Token);
+                            nextPing = Environment.TickCount64 + 2000;
+                        }
+                        await Task.Delay((int)Math.Clamp(Math.Min(nextTelemetry, nextPing) - Environment.TickCount64, 10, 2000), session.Token);
                     }
                 }
                 finally { nowPlaying.PlaybackChanged-=PlaybackChanged;session.Cancel(); try { await receive; } catch { } }

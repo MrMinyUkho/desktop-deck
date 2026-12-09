@@ -91,7 +91,9 @@ public sealed class DeckConfig
 }
 public sealed class DeckSettings
 {
-    [Description("usb_adb — планшет; serial — физический контроллер по UART/COM")]public string ConnectionKind{get;set;}="usb_adb";
+    [Description("usb_adb — планшет по ADB; wifi — планшет по сети (TCP); serial — физический контроллер по UART/COM")]public string ConnectionKind{get;set;}="usb_adb";
+    [Description("IP-адрес или имя планшета для подключения по Wi-Fi")]public string Host{get;set;}="";
+    public int TcpPort{get;set;}=8765;
     public bool TransmitAssets{get;set;}=true;
     public string ComPort{get;set;}="COM3";
     public int BaudRate{get;set;}=115200;
@@ -99,14 +101,14 @@ public sealed class DeckSettings
     public string Serial { get; set; } = "";
     public bool KeepScreenOn { get; set; } = true;
     public bool AutoStart { get; set; }
-    public int TelemetrySeconds { get; set; } = 2;
+    [Description("Интервал отправки мониторинга на планшет, мс (100–5000).")]public int TelemetryMilliseconds { get; set; } = 2000;
     [Description("Windows Utility учитывает производительность CPU; false — прежняя доля занятого времени.")]public bool CpuUseUtility { get; set; }=true;
-    public int GameTelemetrySeconds { get; set; } = 5;
+    [Description("Интервал мониторинга в игровом режиме, мс (100–5000).")]public int GameTelemetryMilliseconds { get; set; } = 5000;
     public bool GameDisableTelemetry { get; set; }
-    [Description("Собирать GPU в игровом режиме с интервалом GameTelemetrySeconds.")]public bool GameGpuMonitoring { get; set; } = true;
+    [Description("Собирать GPU в игровом режиме с интервалом GameTelemetryMilliseconds.")]public bool GameGpuMonitoring { get; set; } = true;
     public string GpuAdapterId { get; set; } = "";
     public string GpuAdapterName { get; set; } = "";
-    public void Validate() { if(ConnectionKind is not ("usb_adb" or "serial")||!Regex.IsMatch(ComPort,"^COM[1-9][0-9]{0,3}$")||BaudRate is <9600 or >2000000)throw new InvalidDataException("Неверный COM-порт/скорость/тип подключения"); if (TelemetrySeconds is < 2 or > 60 || GameTelemetrySeconds is < 5 or > 60 || Serial.Length > 128 || AdbPath.Length > 2048 || (GpuAdapterId.Length>0&&!Regex.IsMatch(GpuAdapterId,"^0x[0-9a-fA-F]{8}_0x[0-9a-fA-F]{8}$"))) throw new InvalidDataException("Неверные настройки подключения/мониторинга."); }
+    public void Validate() { if(ConnectionKind is not ("usb_adb" or "serial" or "wifi")||!Regex.IsMatch(ComPort,"^COM[1-9][0-9]{0,3}$")||BaudRate is <9600 or >2000000)throw new InvalidDataException("Неверный COM-порт/скорость/тип подключения"); if(Host.Length>255||TcpPort is <1 or >65535)throw new InvalidDataException("Неверный адрес или порт планшета."); if (TelemetryMilliseconds is < 100 or > 5000 || GameTelemetryMilliseconds is < 100 or > 5000 || Serial.Length > 128 || AdbPath.Length > 2048 || (GpuAdapterId.Length>0&&!Regex.IsMatch(GpuAdapterId,"^0x[0-9a-fA-F]{8}_0x[0-9a-fA-F]{8}$"))) throw new InvalidDataException("Неверные настройки подключения/мониторинга."); }
 }
 public sealed class DeckScreen
 {

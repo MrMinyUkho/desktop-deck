@@ -5,7 +5,7 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
-if(Get-Process DesktopDeck -ErrorAction SilentlyContinue){throw 'Сначала выберите Выход в трее Desktop Deck. Сборщик использует отдельное временное соединение.'}
+if(Get-Process DesktopDeck -ErrorAction SilentlyContinue){throw 'First, select "Exit" from the Desktop Deck system tray icon. The collector uses a separate, temporary connection.'}
 $destination=if([IO.Path]::IsPathRooted($OutputDirectory)){$OutputDirectory}else{Join-Path $root $OutputDirectory}
 New-Item -ItemType Directory -Path $destination -Force | Out-Null
 $utf8=[Text.UTF8Encoding]::new($false,$true)
@@ -19,7 +19,7 @@ function Read-Frame($stream){
     try{
         while($true){
             $value=$stream.ReadByte()
-            if($value -lt 0){throw 'Планшет закрыл соединение при чтении журнала'}
+            if($value -lt 0){throw 'The tablet closed the connection while reading the log'}
             if($value -eq 10){return ($utf8.GetString($frame.ToArray())|ConvertFrom-Json)}
             if($frame.Length -ge 65536){throw 'Incoming diagnostic frame exceeds 64 KiB'}
             $frame.WriteByte([byte]$value)
@@ -29,7 +29,7 @@ function Read-Frame($stream){
 $port=$null;$client=$null;$inputStream=$null
 try{
     & $Adb -s $Serial shell am start -n local.desktopdeck.probe/.DeckActivity
-    if($LASTEXITCODE -ne 0){throw 'Не удалось открыть Desktop Deck на планшете'}
+    if($LASTEXITCODE -ne 0){throw 'Failed to open Desktop Deck on the tablet'}
     $port=((& $Adb -s $Serial forward tcp:0 tcp:8765)|Out-String).Trim()
     if($LASTEXITCODE -ne 0 -or $port -notmatch '^\d{1,5}$' -or [int]$port -lt 1 -or [int]$port -gt 65535){throw 'ADB forward failed'}
     $client=[Net.Sockets.TcpClient]::new();$client.Connect('127.0.0.1',[int]$port)
@@ -50,7 +50,7 @@ try{
             Write-Output "Журнал сохранён: $path";Write-Output $text;return
         }
     }
-    throw 'Не получен ответ diagnostics'
+    throw 'No response received for diagnostics request'
 }finally{
     if($inputStream){$inputStream.Dispose()};if($client){$client.Dispose()}
     if($port -match '^\d{1,5}$'){& $Adb -s $Serial forward --remove "tcp:$port" | Out-Null}

@@ -58,15 +58,20 @@ public sealed class Configurator : Form
     static Label Caption(string text)=>new(){Text=text,AutoSize=true,MaximumSize=new Size(250,0),ForeColor=Color.Silver,Padding=new Padding(0,6,0,6)};
     void ConnectionSettings()
     {
-        using var dialog=new Form{Text="Подключение панели",Width=560,Height=620,StartPosition=FormStartPosition.CenterParent};var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,Padding=new Padding(16)};dialog.Controls.Add(panel);
-        var kind=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=450};kind.Items.AddRange(new object[]{"Планшет по USB (ADB)","Физический контроллер по COM / UART"});kind.SelectedIndex=draft.Settings.ConnectionKind=="serial"?1:0;panel.Controls.Add(kind);
+        using var dialog=new Form{Text="Подключение панели",Width=560,Height=740,StartPosition=FormStartPosition.CenterParent};var panel=new FlowLayoutPanel{Dock=DockStyle.Fill,FlowDirection=FlowDirection.TopDown,WrapContents=false,AutoScroll=true,Padding=new Padding(16)};dialog.Controls.Add(panel);
+        var kind=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=450};kind.Items.AddRange(new object[]{"Планшет по USB (ADB)","Физический контроллер по COM / UART","Планшет по Wi-Fi (TCP)"});kind.SelectedIndex=draft.Settings.ConnectionKind=="serial"?1:draft.Settings.ConnectionKind=="wifi"?2:0;panel.Controls.Add(kind);
         panel.Controls.Add(Caption("Путь к adb.exe (из Android Platform Tools)"));var adb=new TextBox{Text=draft.Settings.AdbPath,Width=490};panel.Controls.Add(adb);
         panel.Controls.Add(Button("Найти adb.exe…",()=>{using var file=new OpenFileDialog{Filter="Android Debug Bridge|adb.exe",Title="Выберите adb.exe"};if(file.ShowDialog(dialog)==DialogResult.OK)adb.Text=file.FileName;}));
         panel.Controls.Add(Caption("ADB serial планшета (из команды adb devices)"));var serial=new TextBox{Text=draft.Settings.Serial,Width=490};panel.Controls.Add(serial);
+        panel.Controls.Add(Caption("IP-адрес планшета в Wi-Fi сети (приложение на планшете должно быть запущено)"));var host=new TextBox{Text=draft.Settings.Host,Width=490};panel.Controls.Add(host);
+        panel.Controls.Add(Caption("TCP-порт планшета"));var tcpPort=new NumericUpDown{Minimum=1,Maximum=65535,Value=Math.Clamp(draft.Settings.TcpPort,1,65535),Width=200};panel.Controls.Add(tcpPort);
         panel.Controls.Add(Caption("COM-порт контроллера"));var port=new ComboBox{Width=200,Text=draft.Settings.ComPort};port.Items.AddRange(System.IO.Ports.SerialPort.GetPortNames());panel.Controls.Add(port);
         panel.Controls.Add(Caption("Скорость UART"));var baud=new NumericUpDown{Minimum=9600,Maximum=2000000,Value=draft.Settings.BaudRate,Width=200};panel.Controls.Add(baud);
-        var images=new CheckBox{Text="Передавать иконки (не нужны для крутилок)",Checked=draft.Settings.TransmitAssets,AutoSize=true};panel.Controls.Add(images);kind.SelectedIndexChanged+=(_,_)=>{images.Checked=kind.SelectedIndex==0;port.Enabled=baud.Enabled=kind.SelectedIndex==1;};port.Enabled=baud.Enabled=kind.SelectedIndex==1;
-        panel.Controls.Add(Button("Готово — сохранить в черновик",()=>Guard(()=>{var settings=draft.Clone().Settings;settings.AdbPath=adb.Text.Trim();settings.Serial=serial.Text.Trim();settings.ConnectionKind=kind.SelectedIndex==0?"usb_adb":"serial";settings.ComPort=port.Text.Trim().ToUpperInvariant();settings.BaudRate=(int)baud.Value;settings.TransmitAssets=images.Checked;settings.Validate();draft.Settings=settings;Changed();dialog.Close();})));
+        panel.Controls.Add(Caption("Интервал обновления мониторинга, мс (100–5000)"));var telemetry=new NumericUpDown{Minimum=100,Maximum=5000,Increment=100,Value=Math.Clamp(draft.Settings.TelemetryMilliseconds,100,5000),Width=200};panel.Controls.Add(telemetry);
+        panel.Controls.Add(Caption("Интервал мониторинга в игровом режиме, мс (100–5000)"));var gameTelemetry=new NumericUpDown{Minimum=100,Maximum=5000,Increment=100,Value=Math.Clamp(draft.Settings.GameTelemetryMilliseconds,100,5000),Width=200};panel.Controls.Add(gameTelemetry);
+        var images=new CheckBox{Text="Передавать иконки (не нужны для крутилок)",Checked=draft.Settings.TransmitAssets,AutoSize=true};panel.Controls.Add(images);void Toggle(){port.Enabled=baud.Enabled=kind.SelectedIndex==1;host.Enabled=tcpPort.Enabled=kind.SelectedIndex==2;adb.Enabled=serial.Enabled=kind.SelectedIndex==0;}
+        kind.SelectedIndexChanged+=(_,_)=>{images.Checked=kind.SelectedIndex!=1;Toggle();};Toggle();
+        panel.Controls.Add(Button("Готово — сохранить в черновик",()=>Guard(()=>{var settings=draft.Clone().Settings;settings.AdbPath=adb.Text.Trim();settings.Serial=serial.Text.Trim();settings.ConnectionKind=kind.SelectedIndex==0?"usb_adb":kind.SelectedIndex==2?"wifi":"serial";settings.Host=host.Text.Trim();settings.TcpPort=(int)tcpPort.Value;settings.ComPort=port.Text.Trim().ToUpperInvariant();settings.BaudRate=(int)baud.Value;settings.TransmitAssets=images.Checked;settings.TelemetryMilliseconds=(int)telemetry.Value;settings.GameTelemetryMilliseconds=(int)gameTelemetry.Value;settings.Validate();draft.Settings=settings;Changed();dialog.Close();})));
         panel.Controls.Add(Button("Дополнительные настройки…",()=>ShowAdvanced(draft.Settings)));ApplyTheme(dialog);dialog.ShowDialog(this);
     }
     void ShowAdvanced(object value)
@@ -117,6 +122,7 @@ public sealed class Configurator : Form
         if(c is Form or Panel)c.BackColor=Color.FromArgb(19,19,19);
         if(c is ListBox list){list.BackColor=Color.FromArgb(27,27,27);list.BorderStyle=BorderStyle.None;}
         if(c is ComboBox combo){combo.BackColor=Color.FromArgb(27,27,27);combo.FlatStyle=FlatStyle.Flat;}
+        if(c is TextBox or NumericUpDown)c.BackColor=Color.FromArgb(30,30,30);
         foreach (Control child in c.Controls) ApplyTheme(child);
         if (c is PropertyGrid p) { p.ViewBackColor = Color.FromArgb(27,27,27); p.ViewForeColor = Color.White; p.LineColor = Color.FromArgb(48,48,48); p.HelpBackColor = Color.FromArgb(24,24,24); p.HelpForeColor = Color.Silver; p.CategoryForeColor = Color.Silver; }
     }
