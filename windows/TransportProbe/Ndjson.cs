@@ -6,7 +6,7 @@ namespace DesktopDeck;
 public sealed class Ndjson(Stream stream)
 {
     public const int MaxBytes = 65536;
-    public int FrameLimit{get;set;}=MaxBytes;
+    public int FrameLimit { get; set; } = MaxBytes;
     private readonly byte[] readBuffer = new byte[8192];
     private int offset, available;
     private readonly SemaphoreSlim writer = new(1, 1);
