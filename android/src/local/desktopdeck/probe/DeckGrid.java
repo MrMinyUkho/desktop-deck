@@ -12,6 +12,8 @@ final class DeckGrid extends ViewGroup {
         void onSwipe(int direction);
     }
 
+    static final int TILE_GAP = 12;
+
     int columns = 12, rows = 8;
     float downX, downY;
     boolean blockSwipe, swiping;
@@ -32,9 +34,9 @@ final class DeckGrid extends ViewGroup {
             Tile t = (Tile) getChildAt(i);
             t.measure(
                     MeasureSpec.makeMeasureSpec(
-                            Math.max(1, t.cw * width / columns - 12), MeasureSpec.EXACTLY),
+                            Math.max(1, t.cw * width / columns - TILE_GAP), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(
-                            Math.max(1, t.rh * height / rows - 12), MeasureSpec.EXACTLY));
+                            Math.max(1, t.rh * height / rows - TILE_GAP), MeasureSpec.EXACTLY));
         }
     }
 
@@ -42,7 +44,7 @@ final class DeckGrid extends ViewGroup {
         int width = r - l, height = b - t;
         for (int i = 0; i < getChildCount(); i++) {
             Tile tile = (Tile) getChildAt(i);
-            int x = tile.col * width / columns + 6, y = tile.row * height / rows + 6;
+            int x = tile.col * width / columns + TILE_GAP / 2, y = tile.row * height / rows + TILE_GAP / 2;
             tile.layout(x, y, x + tile.getMeasuredWidth(), y + tile.getMeasuredHeight());
         }
     }

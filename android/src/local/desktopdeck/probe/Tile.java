@@ -23,19 +23,11 @@ final class Tile extends View {
     final boolean slider, showUsage, showTemperature, showFrequency, showLabel;
     final Bitmap icon;
     String lastFingerprint = "";
-    final HashMap<String, Bitmap> mixerIcons = new HashMap<String, Bitmap>();
-    int mixerPage;
-    String mixerTarget = "";
-    boolean mixerIcon;
+    final MixerState mixer = new MixerState();
 
     void recycle() {
         if (icon != null && !icon.isRecycled()) icon.recycle();
-        for (Bitmap image : mixerIcons.values()) if (!image.isRecycled()) image.recycle();
-        mixerIcons.clear();
-    }
-
-    int mixerPageSize() {
-        return Math.max(4, Math.min(8, (getHeight() - 60) / 44)) - 1;
+        mixer.icons.recycle();
     }
 
     int mixerCount() {
@@ -43,27 +35,25 @@ final class Tile extends View {
         return list == null ? 0 : list.length();
     }
 
-    int mixerShown() {
-        return Math.min(
-                mixerPageSize(), Math.max(0, mixerCount() - mixerPage * mixerPageSize()));
+    MixerLayout mixerLayout() {
+        float density = getResources().getDisplayMetrics().density;
+        float cell = (getWidth() + DeckGrid.TILE_GAP) / (float) cw;
+        return new MixerLayout(getWidth(), getHeight(), density, cell, mixerCount());
     }
 
-    float mixerRowHeight() {
-        return Math.min(48, (getHeight() - 60f) / Math.max(4, mixerShown() + 1));
-    }
-
-    JSONObject mixerSession(int row) {
+    JSONObject mixerSession(int column) {
         JSONArray list = sessions();
-        int index = mixerPage * mixerPageSize() + row - 1;
-        return row < 1 || list == null ? null : list.optJSONObject(index);
+        return column < 0 || list == null ? null : list.optJSONObject(column);
     }
 
-    String mixerHit(float y) {
-        if (y < 36 || y >= getHeight() - 24) return "";
-        int row = (int) ((y - 36) / mixerRowHeight());
-        if (row == 0) return "__master__";
-        JSONObject item = mixerSession(row);
+    String mixerTarget(int column) {
+        JSONObject item = mixerSession(column);
         return item == null ? "" : item.optString("name");
+    }
+
+    float mixerVolume(int column) {
+        JSONObject item = mixerSession(column);
+        return item == null ? 0 : (float) item.optDouble("volume", 0);
     }
 
     final Paint p = new Paint(3);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 Android mixer sliders
+
+- Mixer widget now uses vertical sliders like the master volume widget, with the app icon under each slider (the master volume column is removed; use the Master volume widget) and a horizontal scroll when columns do not fit. Slider colour is the dominant hue of the app icon at full saturation. Names are shown only for apps without an icon (cut to 10 characters plus "..."). Tap the icon to mute.
+- Audio output picker uses an app-drawn dialog that looks the same on every Android version.
+
 ## 0.6.1 Windows audio-output discovery fix
 
 - Correct IMMDeviceCollection IID used by the new mixer output selector. Opening a mixer screen previously raised InvalidCastException and reconnected the whole tablet session.

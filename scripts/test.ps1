@@ -12,3 +12,10 @@ if ($LASTEXITCODE -ne 0) { throw 'Protocol tests failed' }
 if ($LASTEXITCODE -ne 0) { throw 'Core test restore failed' }
 & "$root\.tools\dotnet\dotnet.exe" run --project tests/CoreTests -c Release --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'Core tests failed' }
+$jdkBin = (Get-ChildItem "$root\.tools\java" -Directory | Select-Object -First 1).FullName + '\bin'
+$androidTests = "$root\android\build\tests"
+New-Item -ItemType Directory -Force $androidTests | Out-Null
+& "$jdkBin\javac.exe" -d $androidTests android/src/local/desktopdeck/probe/AccentColor.java android/src/local/desktopdeck/probe/MixerLayout.java android/test/local/desktopdeck/probe/MixerTests.java
+if ($LASTEXITCODE -ne 0) { throw 'Android test compile failed' }
+& "$jdkBin\java.exe" -cp $androidTests local.desktopdeck.probe.MixerTests
+if ($LASTEXITCODE -ne 0) { throw 'Android tests failed' }

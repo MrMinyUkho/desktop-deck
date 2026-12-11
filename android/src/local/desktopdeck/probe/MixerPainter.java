@@ -1,135 +1,122 @@
 package local.desktopdeck.probe;
 
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Path;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.File;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.Locale;
 
-/** Draws the audio_mixer tile: master and per-application volume rows with paging. */
+/** Draws the audio_mixer tile: master and per-application vertical sliders in a scrollable row. */
 final class MixerPainter {
+    private static final int TRACK_COLOR = Color.rgb(42, 42, 42);
+    private static final int MUTED_COLOR = Color.rgb(110, 110, 110);
+    private static final int MUTE_MARK_COLOR = Color.rgb(248, 113, 113);
+
     private MixerPainter() {
     }
 
     static void draw(Tile t, Canvas c, float w, float h, int white, int gray) {
-        HashSet<String> usedIcons = new HashSet<String>();
-        JSONArray currentSessions = t.sessions();
-        if (currentSessions != null)
-            for (int i = 0; i < currentSessions.length(); i++) {
-                JSONObject item = currentSessions.optJSONObject(i);
-                if (item != null) usedIcons.add(item.optString("iconId"));
-            }
-        for (String key : new ArrayList<String>(t.mixerIcons.keySet()))
-            if (!usedIcons.contains(key)) {
-                t.mixerIcons.remove(key).recycle();
-            }
+        t.mixer.icons.retain(usedIcons(t));
         OutputPicker.draw(t, c, white);
-        int count = t.mixerCount(), pageSize = t.mixerPageSize();
-        t.mixerPage = Math.max(0, Math.min(t.mixerPage, Math.max(0, (count - 1) / pageSize)));
-        int shown = t.mixerShown();
-        float rowHeight = t.mixerRowHeight();
-        for (int row = 0; row <= shown; row++) {
-            JSONObject item = t.mixerSession(row);
-            String name = row == 0 ? "__master__" : item.optString("name");
-            float y = 36 + row * rowHeight, cy = y + rowHeight * .67f;
-            double amount =
-                    row == 0
-                            ? (t.number("volume") == null ? 0 : t.number("volume"))
-                            : item.optDouble("volume", 0);
-            boolean muted =
-                    row == 0 ? t.control.values.optBoolean("muted") : item.optBoolean("muted");
-            if (t.dragging && !t.mixerIcon && name.equals(t.mixerTarget)) amount = t.localVolume;
-            Bitmap image = null;
-            String imageId = row == 0 ? "" : item.optString("iconId");
-            if (imageId.matches("[a-f0-9]{64}")) {
-                image = t.mixerIcons.get(imageId);
-                if (image == null && t.mixerIcons.size() < 16) {
-                    image =
-                            BitmapFactory.decodeFile(
-                                    new File(t.getContext().getFilesDir(), "icons/" + imageId + ".png")
-                                            .getPath());
-                    if (image != null) t.mixerIcons.put(imageId, image);
-                }
-            }
-            if (image != null) {
-                t.rect.set(15, cy - 12, 39, cy + 12);
-                c.drawBitmap(image, null, t.rect, t.p);
-            } else {
-                t.p.setColor(gray);
-                t.p.setStyle(Paint.Style.STROKE);
-                t.p.setStrokeWidth(2);
-                c.drawRect(21, cy - 7, 28, cy + 7, t.p);
-                Path speaker = new Path();
-                speaker.moveTo(28, cy - 7);
-                speaker.lineTo(37, cy - 13);
-                speaker.lineTo(37, cy + 13);
-                speaker.lineTo(28, cy + 7);
-                speaker.close();
-                c.drawPath(speaker, t.p);
-                t.p.setStyle(Paint.Style.FILL);
-            }
-            if (muted) {
-                t.p.setColor(Color.rgb(248, 113, 113));
-                t.p.setStrokeWidth(3);
-                c.drawLine(15, cy + 15, 45, cy - 15, t.p);
-            }
-            t.text(
-                    c,
-                    t.clip(row == 0 ? "Общая громкость" : name, w - 120, 13),
-                    54,
-                    y + 12,
-                    13,
-                    white,
-                    Paint.Align.LEFT);
-            t.text(
-                    c,
-                    String.format(Locale.US, "%.0f%%", amount),
-                    w - 16,
-                    y + 12,
-                    12,
-                    gray,
-                    Paint.Align.RIGHT);
-            float left = 54,
-                    right = w - 20,
-                    trackY = y + rowHeight * .67f,
-                    thumb =
-                            left
-                                    + (right - left)
-                                            * (float)
-                                                    Math.max(0, Math.min(1, amount / 100));
-            t.p.setColor(Color.rgb(110, 110, 110));
-            t.rect.set(left, trackY - 2, right, trackY + 2);
-            c.drawRoundRect(t.rect, 2, 2, t.p);
-            t.p.setColor(t.accent);
-            t.rect.right = thumb;
-            c.drawRoundRect(t.rect, 2, 2, t.p);
-            t.p.setColor(Color.rgb(75, 75, 75));
-            c.drawCircle(thumb, trackY, 9, t.p);
-            t.p.setColor(muted ? gray : t.accent);
-            c.drawCircle(thumb, trackY, 4, t.p);
+        MixerLayout layout = t.mixerLayout();
+        t.mixer.scroll = layout.clamp(t.mixer.scroll);
+        if (t.mixerCount() == 0) {
+            t.text(c, FeatureText.NO_APPS, w / 2, h / 2 + MixerLayout.HEADER_PX / 2, 14, gray, Paint.Align.CENTER);
+            return;
         }
-        t.text(
-                c,
-                count == 0
-                        ? "Приложения появятся при воспроизведении"
-                        : "‹     "
-                                + (t.mixerPage + 1)
-                                + " / "
-                                + Math.max(1, (count + pageSize - 1) / pageSize)
-                                + "     ›",
-                w / 2,
-                h - 9,
-                12,
-                gray,
-                Paint.Align.CENTER);
+        c.save();
+        c.clipRect(0, MixerLayout.HEADER_PX, w, h);
+        int last = layout.lastVisible(t.mixer.scroll);
+        for (int i = layout.firstVisible(t.mixer.scroll); i <= last; i++) {
+            drawColumn(t, c, layout, i, white, gray);
+        }
+        c.restore();
+        drawScrollbar(t, c, layout, w);
+    }
+
+    private static HashSet<String> usedIcons(Tile t) {
+        HashSet<String> used = new HashSet<String>();
+        JSONArray sessions = t.sessions();
+        for (int i = 0; sessions != null && i < sessions.length(); i++) {
+            JSONObject item = sessions.optJSONObject(i);
+            if (item != null) {
+                used.add(item.optString("iconId"));
+            }
+        }
+        return used;
+    }
+
+    private static void drawColumn(
+            Tile t, Canvas c, MixerLayout layout, int column, int white, int gray) {
+        JSONObject item = t.mixerSession(column);
+        String target = t.mixerTarget(column);
+        float amount = t.mixerVolume(column);
+        if (t.dragging && t.mixer.slider && target.equals(t.mixer.target)) {
+            amount = t.localVolume;
+        }
+        if (item == null) {
+            return;
+        }
+        boolean muted = item.optBoolean("muted");
+        String iconId = item.optString("iconId");
+        Bitmap image = t.mixer.icons.get(t.getContext(), iconId);
+        int color = image == null ? t.accent : t.mixer.icons.accent(iconId, image, t.accent);
+        float left = layout.columnLeft(column, t.mixer.scroll);
+        float cx = left + layout.columnWidth() / 2;
+        t.text(c, String.format(Locale.US, "%.0f%%", amount), cx, layout.percentY() + 5, 14, white, Paint.Align.CENTER);
+        drawTrack(t, c, layout, cx, amount, muted ? MUTED_COLOR : color);
+        drawIcon(t, c, layout, cx, image, item, muted, gray);
+    }
+
+    private static void drawTrack(Tile t, Canvas c, MixerLayout layout, float cx, float amount, int color) {
+        float half = layout.trackWidth() / 2;
+        float top = layout.trackTop();
+        float bottom = layout.trackBottom();
+        t.p.setStyle(Paint.Style.FILL);
+        t.p.setColor(TRACK_COLOR);
+        t.rect.set(cx - half, top, cx + half, bottom);
+        c.drawRoundRect(t.rect, half, half, t.p);
+        t.p.setColor(color);
+        t.rect.top = bottom - (bottom - top) * Math.max(0, Math.min(100, amount)) / 100;
+        c.drawRoundRect(t.rect, half, half, t.p);
+    }
+
+    private static void drawIcon(
+            Tile t, Canvas c, MixerLayout layout, float cx, Bitmap image, JSONObject item, boolean muted, int gray) {
+        float cy = layout.iconCenterY();
+        float size = 14 * t.getResources().getDisplayMetrics().density;
+        if (image != null) {
+            t.rect.set(cx - size, cy - size, cx + size, cy + size);
+            c.drawBitmap(image, null, t.rect, t.p);
+        } else {
+            String name = MixerLayout.shortName(item.optString("name"));
+            t.text(c, t.clip(name, layout.columnWidth() - 4, 12), cx, cy + 4, 12, gray, Paint.Align.CENTER);
+        }
+        if (muted) {
+            t.p.setStyle(Paint.Style.STROKE);
+            t.p.setColor(MUTE_MARK_COLOR);
+            t.p.setStrokeWidth(3);
+            c.drawLine(cx - size, cy + size, cx + size, cy - size, t.p);
+            t.p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private static void drawScrollbar(Tile t, Canvas c, MixerLayout layout, float w) {
+        float max = layout.maxScroll();
+        if (max <= 0) {
+            return;
+        }
+        float barWidth = Math.max(24, w * w / layout.contentWidth());
+        float x = (w - barWidth) * t.mixer.scroll / max;
+        float y = layout.scrollbarY();
+        t.p.setStyle(Paint.Style.FILL);
+        t.p.setColor(MUTED_COLOR);
+        t.rect.set(x, y - 1.5f, x + barWidth, y + 1.5f);
+        c.drawRoundRect(t.rect, 1.5f, 1.5f, t.p);
     }
 }

@@ -1,7 +1,5 @@
 package local.desktopdeck.probe;
 
-import android.app.AlertDialog;
-import android.content.DialogInterface;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.MotionEvent;
@@ -48,8 +46,12 @@ final class OutputPicker {
     private static void show(final Tile tile) {
         JSONArray outputs = tile.control.values.optJSONArray(FeatureContract.AUDIO_OUTPUTS);
         if (outputs == null || outputs.length() == 0) {
-            new AlertDialog.Builder(tile.getContext()).setMessage(FeatureText.NO_OUTPUTS)
-                    .setPositiveButton(FeatureText.CLOSE, null).show();
+            ChoiceDialog.show(tile.getContext(), FeatureText.OUTPUT_TITLE,
+                    new String[] {FeatureText.NO_OUTPUTS}, -1, tile.accent,
+                    new ChoiceDialog.Listener() {
+                        public void onChoice(int index) {
+                        }
+                    });
             return;
         }
         int count = Math.min(32, outputs.length());
@@ -64,13 +66,12 @@ final class OutputPicker {
                 selected = i;
             }
         }
-        new AlertDialog.Builder(tile.getContext()).setTitle(FeatureText.OUTPUT_TITLE)
-                .setSingleChoiceItems(names, selected, new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface dialog, int which) {
-                    tile.host.command(tile, 0, ids[which], FeatureContract.SELECT_OUTPUT);
-                    dialog.dismiss();
+        ChoiceDialog.show(tile.getContext(), FeatureText.OUTPUT_TITLE, names, selected, tile.accent,
+                new ChoiceDialog.Listener() {
+                    public void onChoice(int index) {
+                        tile.host.command(tile, 0, ids[index], FeatureContract.SELECT_OUTPUT);
                     }
-                }).setNegativeButton(FeatureText.CLOSE, null).show();
+                });
     }
     private OutputPicker() {
     }
