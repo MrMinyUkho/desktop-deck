@@ -9,6 +9,7 @@ public sealed class AudioOutputCatalog {
     readonly object gate = new();
     long nextRefresh;
     AudioOutputInfo[] cached = [];
+    string lastFailure = "";
     public AudioOutputInfo[] Snapshot(bool refresh = false) {
         lock (gate) {
             if (!refresh && Environment.TickCount64 < nextRefresh) {
@@ -17,8 +18,14 @@ public sealed class AudioOutputCatalog {
             nextRefresh = Environment.TickCount64 + 10000;
             try {
                 cached = Read();
-            } catch (COMException) {
+                lastFailure = "";
+            } catch (Exception error) when (error is COMException or InvalidCastException or InvalidComObjectException) {
                 cached = [];
+                string failure = error.GetType().Name + " " + error.HResult;
+                if (failure != lastFailure) {
+                    lastFailure = failure;
+                    DiagnosticLog.Write("audio.outputs.error", failure);
+                }
             }
             return cached;
         }

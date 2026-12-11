@@ -11,7 +11,7 @@ internal static class AudioOutputInterop {
         void GetDefaultAudioEndpoint(int flow, int role, out Device device);
         void GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out Device device);
     }
-    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-C0A1B5E2BCDD"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [ComImport, Guid("0BD7A1BE-7A1A-44DB-8397-CC5392387B5E"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     internal interface Collection {
         void GetCount(out uint count);
         void Item(uint index, out Device device);

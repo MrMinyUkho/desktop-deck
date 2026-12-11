@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 Windows audio-output discovery fix
+
+- Correct IMMDeviceCollection IID used by the new mixer output selector. Opening a mixer screen previously raised InvalidCastException and reconnected the whole tablet session.
+- Contain audio-output COM discovery failures and log only transitions; the remaining controls stay connected if enumeration fails.
+- Add an opt-in read-only output coexistence check (`CoreTests --output-check`); Android 0.6.0 remains compatible.
+
 ## 0.6.0 Configurator and daily workflow
 
 - Add bounded Ctrl+Z/Ctrl+Y history for layout edits, including text, move, resize and deletion.

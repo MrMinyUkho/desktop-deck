@@ -1,6 +1,17 @@
 using DesktopDeck;
 using System.Text.Json;
 
+if (args.Contains("--output-check")) {
+    using var monitor = new CoreAudio.Monitor();
+    monitor.Read();
+    using var sessions = new AudioSessions(new AssetCatalog());
+    sessions.Snapshot();
+    var outputs = new AudioOutputCatalog().Snapshot(true);
+    Console.WriteLine("Output coexistence read: " + outputs.Length);
+    return;
+}
+
+
 if(args.Contains("--media-state")){using var media=new NowPlaying();var values=new Dictionary<string,object?>();await media.ReadAsync(values);Console.WriteLine(JsonSerializer.Serialize(values));return;}
 
 if(args.Length==2&&args[0]=="--validate-profile"){var profile=ConfigStore.Read(args[1]);profile.Validate();Console.WriteLine("PROFILE_VALID");return;}
