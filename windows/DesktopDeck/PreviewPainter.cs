@@ -90,7 +90,7 @@ public sealed class PreviewPainter : IDisposable {
                     using var pen = new Pen(Color.FromArgb(168, 85, 247), 3);
                     g.DrawPath(pen, path);
                 }
-                if (w.Type == NotesContract.Type) {
+                if (w.Type is NotesContract.Type or FeatureContract.Checklist) {
                     NotesPreview.Draw(g, b, w);
                 } else if (w.Type == "system_monitor") {
                     string[] keys = ["cpu", "gpu", "ramUsed"], labels = ["CPU", "GPU", "RAM"];

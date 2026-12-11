@@ -32,7 +32,7 @@ final class MixerPainter {
             if (!usedIcons.contains(key)) {
                 t.mixerIcons.remove(key).recycle();
             }
-        t.text(c, t.label, 16, 25, 18, white, Paint.Align.LEFT);
+        OutputPicker.draw(t, c, white);
         int count = t.mixerCount(), pageSize = t.mixerPageSize();
         t.mixerPage = Math.max(0, Math.min(t.mixerPage, Math.max(0, (count - 1) / pageSize)));
         int shown = t.mixerShown();

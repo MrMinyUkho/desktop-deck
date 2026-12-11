@@ -52,6 +52,7 @@ final class ConfigValidator {
                 if (w.optString(NotesContract.TEXT_KEY, "").length() > NotesContract.MAX_LENGTH) {
                     throw new IOException("Notes text too long");
                 }
+                ChecklistData.validate(w);
                 String icon = w.optString("iconId", "");
                 if (!icon.equals("")
                         && (!icon.matches("[a-f0-9]{64}") || !icons.exists(icon)))
@@ -75,7 +76,7 @@ final class ConfigValidator {
                 if (type.equals("system_monitor") || type.equals("disk_usage")) {
                     minWidth = 280;
                     minHeight = 140;
-                } else if (type.equals("media_controls") || type.equals(NotesContract.TYPE)) {
+                } else if (type.equals("media_controls") || type.equals(NotesContract.TYPE) || type.equals(FeatureContract.CHECKLIST)) {
                     minWidth = 240;
                     minHeight = 140;
                 } else if (type.endsWith("_monitor")) {

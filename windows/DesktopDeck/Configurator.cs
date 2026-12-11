@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace DesktopDeck;
 
-public sealed class Configurator : Form {
+public sealed partial class Configurator : Form {
     readonly DeckRuntime runtime;
     DeckConfig draft;
     readonly ListBox screens = new() { Dock = DockStyle.Fill };
@@ -115,7 +115,7 @@ public sealed class Configurator : Form {
         preview.ResizedWidget += () => { Changed(); ShowSelection(); };
         preview.Picked += w => { widgets.SelectedItem = w; if (w == null) widgets.ClearSelected(); ShowSelection(); };
         KeyPreview = true;
-        KeyDown += (_, e) => { if (e.Control && e.KeyCode == Keys.Z && ActiveControl is not TextBox) { UndoDelete(); e.SuppressKeyPress = true; } };
+        InitializeFeatures(outer);
         FormClosing += (_, e) => { if (dirty && MessageBox.Show(this, "Сохранить изменения перед закрытием?", "Desktop Deck", MessageBoxButtons.YesNoCancel) is var answer) { if (answer == DialogResult.Cancel) e.Cancel = true; else if (answer == DialogResult.Yes) { SaveDraft(); if (dirty) e.Cancel = true; } } };
         ApplyTheme(this);
         ReloadLists();
@@ -331,6 +331,7 @@ public sealed class Configurator : Form {
         preview.Invalidate();
     }
     void Changed() {
+        RecordHistory();
         dirty = true;
         result.Text = "Есть изменения — нажми «Сохранить на планшет»";
     }
@@ -388,22 +389,7 @@ public sealed class Configurator : Form {
         Changed();
         ReloadLists(s.Id);
     }
-    void AddWidget() {
-        if (Screen == null)
-            return;
-        using var dialog = new Form { Text = "Что добавить на планшет?", Width = 620, Height = 600, StartPosition = FormStartPosition.CenterParent };
-        var list = new ListBox { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12), ItemHeight = 36 };
-        string[] types = [NotesContract.Type, "tablet_brightness", "master_volume", "action_button", "system_monitor", "disk_usage", "media_controls", "microphone", "game_mode", "application_volume", "audio_mixer", "mute", "clock", "battery", "connection_status", "monitoring", "label", "cpu_monitor", "gpu_monitor", "ram_monitor"];
-        list.Items.AddRange(types.Select(t => (object)new WidgetNames.Choice(t)).ToArray());
-        list.SelectedIndex = 0;
-        dialog.Controls.Add(list);
-        var add = Button("+ Добавить выбранный виджет", () => Guard(() => { var w = WidgetRules.Create(((WidgetNames.Choice)list.SelectedItem!).Type, Screen); Place(w); dialog.Close(); }));
-        add.Dock = DockStyle.Bottom;
-        dialog.Controls.Add(add);
-        list.DoubleClick += (_, _) => add.PerformClick();
-        ApplyTheme(dialog);
-        dialog.ShowDialog(this);
-    }
+    void AddWidget() => ShowWidgetCatalog();
     void Place(Widget w) {
         if (Screen == null)
             return;
@@ -559,6 +545,7 @@ public sealed class Configurator : Form {
         draft = runtime.Config.Clone();
         File.Delete(runtime.Store.PathFor("draft.json"));
         dirty = false;
+        RecordHistory();
         result.Text = "Восстановлена применённая конфигурация";
         ReloadLists();
     }
@@ -573,6 +560,7 @@ public sealed class Configurator : Form {
     }
     protected override void Dispose(bool disposing) {
         if (disposing) {
+            DisposeFeatures();
             previewTimer.Dispose();
             properties.Dispose();
             library.Dispose();

@@ -56,6 +56,7 @@ final class ProtocolConstants {
     static final String CAPABILITY_DIAGNOSTICS = "diagnostics";
     static final String CAPABILITY_MAX_FRAME_BYTES = "maxFrameBytes";
     static final String[] WIDGET_TYPES = {
+        FeatureContract.CHECKLIST,
         NotesContract.TYPE,
         "disk_usage",
         "system_monitor",
@@ -78,6 +79,7 @@ final class ProtocolConstants {
         "battery"
     };
     static final String[] CONTROL_KEYS = {
+        FeatureContract.AUDIO_OUTPUTS,
         "volume",
         "muted",
         "micMuted",

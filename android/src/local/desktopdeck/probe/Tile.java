@@ -13,6 +13,7 @@ import java.util.*;
 
 /** Single deck widget view: draws one tile and turns touches into commands via the host. */
 final class Tile extends View {
+    final ChecklistPainter checklist;
     final NotesPainter notes;
     final TileHost host;
     final DeviceState device;
@@ -86,6 +87,7 @@ final class Tile extends View {
         id = w.getString("id");
         type = w.getString("type");
         label = w.getString("label");
+        checklist = type.equals(FeatureContract.CHECKLIST) ? new ChecklistPainter(w) : null;
         notes = type.equals(NotesContract.TYPE) ? new NotesPainter(w.optString(NotesContract.TEXT_KEY, "")) : null;
         application = w.optString("application", "");
         builtin = w.optString("builtinIcon", "app");
@@ -169,7 +171,7 @@ final class Tile extends View {
         if (type.equals("battery")) return "battery:" + device.battery + ":" + device.charging;
         if (type.equals("clock")) return "clock:" + (System.currentTimeMillis() / 60000);
         if (type.equals("connection_status")) return "connection:" + host.isConnected();
-        if (notes != null || type.equals("label") || type.equals("action_button")) return "static";
+        if (checklist != null || notes != null || type.equals("label") || type.equals("action_button")) return "static";
         if (!fresh()) return "unavailable";
         if (type.equals("disk_usage")) return "disks:" + control.values.opt("disks");
         if (type.equals("system_monitor"))
@@ -209,6 +211,7 @@ final class Tile extends View {
         if (type.equals("application_volume")) return "app:" + appVolume();
         if (type.equals("audio_mixer"))
             return "mixer:"
+                    + control.values.opt(FeatureContract.AUDIO_OUTPUTS)
                     + control.values.opt("sessions")
                     + ":"
                     + control.values.opt("volume")
@@ -240,6 +243,10 @@ final class Tile extends View {
         rect.set(0, 0, w, h);
         c.drawRoundRect(rect, 24, 24, p);
         int white = Color.rgb(242, 242, 242), gray = Color.rgb(153, 153, 153);
+        if (checklist != null) {
+            checklist.draw(this, c, white, gray);
+            return;
+        }
         if (notes != null) {
             notes.draw(this, c, w, h, white);
             return;
@@ -272,6 +279,9 @@ final class Tile extends View {
     }
 
     public boolean onTouchEvent(MotionEvent e) {
+        if (checklist != null) {
+            return checklist.touch(this, e);
+        }
         return notes != null ? notes.onTouch(this, e) : TileTouchHandler.onTouch(this, e);
     }
 

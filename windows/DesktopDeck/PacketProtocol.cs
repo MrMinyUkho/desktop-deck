@@ -18,7 +18,7 @@ public sealed record ModuleDefinition(string Id, string ScreenId, string Kind, s
 public sealed record ModulesPacket(string Id, long Revision, string DefaultScreenId, int Part, int Parts, ModuleDefinition[] Modules) : DeckPacket("modules", Id) {
     public override string PacketClass => "modules";
 }
-public sealed record PeerCapabilities(bool Layout, bool Assets, bool Diagnostics, int MaxFrameBytes) {
+public sealed record PeerCapabilities(bool Layout, bool Assets, bool Diagnostics, int MaxFrameBytes, bool Features = false) {
     public static PeerCapabilities Read(JsonElement hello, bool serial) {
         bool layout = !serial, assets = !serial, diagnostics = !serial;
         int max = serial ? 8192 : Ndjson.MaxBytes;
@@ -36,7 +36,7 @@ public sealed record PeerCapabilities(bool Layout, bool Assets, bool Diagnostics
         }
         if (max is < 1024 or > Ndjson.MaxBytes)
             throw new InvalidDataException("Unsupported peer frame limit");
-        return new(layout, assets && max >= 49152, diagnostics, max);
+        return new(layout, assets && max >= 49152, diagnostics, max, hello.TryGetProperty("capabilities", out var c) && c.TryGetProperty(FeatureContract.Capability, out var feature) && feature.GetBoolean());
     }
 }
 public static class ModuleProtocol {

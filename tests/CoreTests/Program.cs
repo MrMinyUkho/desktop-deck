@@ -22,6 +22,7 @@ if(args.Length==2&&args[0]=="--render-preview")
     painter.Draw(graphics,new(0,0,1280,800),config,config.Screens[0],values,true,config.Screens[0].Widgets[2],false);bitmap.Save(args[1],System.Drawing.Imaging.ImageFormat.Png);Console.WriteLine("Rendered fixture values only; no desktop window was created.");return;
 }
 
+FeatureTests.Run();
 NotesTests.Run();
 int passed=0;
 void Test(string name, Action check) { check(); passed++; Console.WriteLine("PASS " + name); }

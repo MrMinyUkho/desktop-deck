@@ -2,11 +2,11 @@ namespace DesktopDeck;
 
 internal static class NotesEditor {
     public static void Add(Control parent, Widget widget, Action changed) {
-        if (widget.Type != NotesContract.Type) {
+        if (widget.Type != NotesContract.Type && widget.Type != FeatureContract.Checklist) {
             return;
         }
         var hint = new Label {
-            Text = "Текст заметки (Enter — новая строка). После редактирования нажми «Сохранить на планшет».",
+            Text = FeatureText.NotesHint,
             Width = 250,
             Height = 64
         };
@@ -28,6 +28,7 @@ internal static class NotesEditor {
         }
         input.TextChanged += (_, _) => {
             widget.Text = input.Text;
+            widget.Completed.Clear();
             UpdateCount();
             changed();
         };

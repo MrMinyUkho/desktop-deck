@@ -110,6 +110,7 @@ public final class DeckActivity extends Activity implements TcpDeckTransport.Lis
                             }
                         });
         setContentView(layout.root);
+        layout.profiles.listener = new ProfileClient(this);
         navigator =
                 new ScreenNavigator(
                         this,
@@ -218,10 +219,14 @@ public final class DeckActivity extends Activity implements TcpDeckTransport.Lis
 
     public void command(Tile tile, double value, String application, String operation) {
         if (!connected) {
-            Toast.makeText(this, "Нет USB-соединения", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, FeatureText.NO_CONNECTION, Toast.LENGTH_SHORT).show();
             return;
         }
         commands.sendCommand(tile.id, revision, value, application, operation);
+    }
+
+    public void onProfileCatalog(final JSONObject packet) {
+        ProfileClient.accept(this, packet);
     }
 
     public void onSession(Socket socket, InputStream input) throws Exception {

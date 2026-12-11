@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 Configurator and daily workflow
+
+- Add bounded Ctrl+Z/Ctrl+Y history for layout edits, including text, move, resize and deletion.
+- Replace the widget type list with illustrated cards and short descriptions.
+- Add named independent profiles: create empty or copy, rename, select on Windows; a tablet header selector appears only when multiple profiles exist. Switching from the tablet is blocked while the configurator is open to protect its draft.
+- Add a separate resizable Checklist widget; each line is a task, tap to mark, drag to scroll. Marks are stored on Windows.
+- Add an audio output picker in the mixer header. It switches the Windows default playback output; communications output is preserved. Some applications use an explicitly configured output and may not follow the system default.
+- Explain USB/Wi-Fi/COM connection failures in context. No authentication, pinned sessions or screen lock added.
+- Keep native API19 rendering and bounded messages; profile catalog is negotiated for backwards compatibility.
+
 ## 0.5.1 Notes
 
 - Include Android service refactor from merge dd2bc41.

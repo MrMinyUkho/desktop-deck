@@ -12,6 +12,7 @@ import java.util.List;
 /** Builds the deck view hierarchy: header, tile grid, screen tabs and the address overlay. */
 final class DeckLayout {
     final FrameLayout root;
+    final ProfileMenu profiles;
     final TextView connectionLabel;
     final TextView addressView;
     final LinearLayout navigation;
@@ -30,6 +31,8 @@ final class DeckLayout {
         TextView title = Views.text(context, "DESKTOP DECK", 18, Color.rgb(220, 220, 220));
         header.addView(title, new LinearLayout.LayoutParams(0, -1, 1));
         connectionLabel = Views.text(context, "Waiting for USB", 15, Color.rgb(163, 230, 53));
+        profiles = new ProfileMenu(context);
+        header.addView(profiles.view());
         header.addView(connectionLabel);
         grid = new DeckGrid(context, tiles, swipeListener);
         body.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));

@@ -39,7 +39,7 @@ final class StatusPanel {
         addressView.setVisibility(connected ? View.GONE : View.VISIBLE);
         if (!connected)
             addressView.setText(
-                    "Waiting for Windows\n" + (address == null ? "no network" : address + ":" + ProtocolConstants.PORT));
+                    "Нет соединения с компьютером\n" + (address == null ? "USB: проверь кабель и приложение на ПК.\nWi-Fi: нет подключения к сети." : "USB: проверь кабель. Wi-Fi: адрес " + address + ":" + ProtocolConstants.PORT));
         String next =
                 (connected ? "Connected" : "Disconnected")
                         + "   ·   "

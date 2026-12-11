@@ -13,6 +13,9 @@ final class TileTouchHandler {
     }
 
     static boolean onTouch(Tile t, MotionEvent e) {
+        if (t.type.equals("audio_mixer") && OutputPicker.touch(t, e)) {
+            return true;
+        }
         switch (e.getAction()) {
             case MotionEvent.ACTION_DOWN:
                 t.downX = e.getX();
@@ -87,7 +90,7 @@ final class TileTouchHandler {
     static void adjust(Tile t, float y, boolean finalValue) {
         if (!t.type.equals("tablet_brightness") && !t.host.isConnected()) {
             if (finalValue)
-                Toast.makeText(t.getContext(), "Нет USB-соединения", Toast.LENGTH_SHORT)
+                Toast.makeText(t.getContext(), FeatureText.NO_CONNECTION, Toast.LENGTH_SHORT)
                         .show();
             return;
         }

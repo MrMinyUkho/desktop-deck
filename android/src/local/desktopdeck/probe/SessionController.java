@@ -11,6 +11,7 @@ import java.net.Socket;
 /** Reads protocol messages of one connection, enforces the handshake and dispatches them. */
 final class SessionController {
     interface Host {
+        void onProfileCatalog(JSONObject packet);
         boolean isRunning();
 
         void onSessionStarted(String sessionId, Socket socket);
@@ -80,6 +81,8 @@ final class SessionController {
                     reply(ProtocolConstants.TYPE_ICON_ACK, id)
                             .put(ProtocolConstants.KEY_OK, ok),
                     socket);
+        } else if (type.equals(FeatureContract.PROFILE_CATALOG)) {
+            host.onProfileCatalog(m);
         } else if (type.equals(ProtocolConstants.TYPE_STATE)) {
             JSONObject values = m.getJSONObject(ProtocolConstants.KEY_VALUES);
             long validMillis =
@@ -121,6 +124,7 @@ final class SessionController {
                 .put(
                         ProtocolConstants.KEY_CAPABILITIES,
                         new JSONObject()
+                                .put(FeatureContract.CAPABILITY, true)
                                 .put(ProtocolConstants.CAPABILITY_LAYOUT, true)
                                 .put(ProtocolConstants.CAPABILITY_MODULES, true)
                                 .put(ProtocolConstants.CAPABILITY_ASSETS, true)
