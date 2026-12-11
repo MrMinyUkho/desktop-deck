@@ -56,6 +56,7 @@ final class ProtocolConstants {
     static final String CAPABILITY_DIAGNOSTICS = "diagnostics";
     static final String CAPABILITY_MAX_FRAME_BYTES = "maxFrameBytes";
     static final String[] WIDGET_TYPES = {
+        NotesContract.TYPE,
         "disk_usage",
         "system_monitor",
         "media_controls",

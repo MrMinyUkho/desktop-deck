@@ -6,6 +6,7 @@ public static class WidgetRules {
     public static (int Width, int Height) Minimum(Widget w) => w.Type switch {
         "cpu_monitor" or "gpu_monitor" or "ram_monitor" => (140, 140),
         "master_volume" or "application_volume" or "tablet_brightness" => (64, 140),
+        NotesContract.Type => (240, 140),
         "disk_usage" => (280, 140),
         "system_monitor" => (280, 140),
         "media_controls" => (240, 140),
@@ -74,7 +75,7 @@ public static class WidgetRules {
     }
 }
 public static class WidgetNames {
-    static readonly Dictionary<string, string> Labels = new() { ["disk_usage"] = "Диски: свободное место", ["action_button"] = "Кнопка приложения", ["master_volume"] = "Громкость компьютера", ["application_volume"] = "Громкость приложения", ["audio_mixer"] = "Микшер звука", ["tablet_brightness"] = "Яркость планшета", ["microphone"] = "Микрофон", ["mute"] = "Выключение звука", ["cpu_monitor"] = "Загрузка процессора", ["gpu_monitor"] = "Загрузка видеокарты", ["ram_monitor"] = "Оперативная память", ["game_mode"] = "Игровой режим", ["monitoring"] = "Включение мониторинга", ["connection_status"] = "USB-подключение", ["clock"] = "Часы", ["label"] = "Текст", ["battery"] = "Заряд планшета", ["system_monitor"] = "Система: CPU / GPU / RAM", ["media_controls"] = "Плеер: музыка и кнопки" };
+    static readonly Dictionary<string, string> Labels = new() { [NotesContract.Type] = "Заметки", ["disk_usage"] = "Диски: свободное место", ["action_button"] = "Кнопка приложения", ["master_volume"] = "Громкость компьютера", ["application_volume"] = "Громкость приложения", ["audio_mixer"] = "Микшер звука", ["tablet_brightness"] = "Яркость планшета", ["microphone"] = "Микрофон", ["mute"] = "Выключение звука", ["cpu_monitor"] = "Загрузка процессора", ["gpu_monitor"] = "Загрузка видеокарты", ["ram_monitor"] = "Оперативная память", ["game_mode"] = "Игровой режим", ["monitoring"] = "Включение мониторинга", ["connection_status"] = "USB-подключение", ["clock"] = "Часы", ["label"] = "Текст", ["battery"] = "Заряд планшета", ["system_monitor"] = "Система: CPU / GPU / RAM", ["media_controls"] = "Плеер: музыка и кнопки" };
     public static string Display(string type) => Labels.GetValueOrDefault(type, type);
     public static string TypeFor(string display) => Widget.Types.FirstOrDefault(type => Display(type) == display) ?? display;
     public sealed record Choice(string Type) {

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1 Notes
+
+- Include Android service refactor from merge dd2bc41.
+- Add resizable Notes widget with a multiline Windows editor, wrapped plain text and local scrolling on the tablet. Notes are saved with the profile; no tablet keyboard or periodic traffic.
+
+
 ## 0.5.0 Wi-Fi transport
 
 - Add a Wi-Fi (TCP) connection mode alongside USB/ADB and UART: the connection dialog takes the tablet IP and port (default 8765), with a 5-second connect timeout.

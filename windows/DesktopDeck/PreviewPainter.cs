@@ -90,7 +90,9 @@ public sealed class PreviewPainter : IDisposable {
                     using var pen = new Pen(Color.FromArgb(168, 85, 247), 3);
                     g.DrawPath(pen, path);
                 }
-                if (w.Type == "system_monitor") {
+                if (w.Type == NotesContract.Type) {
+                    NotesPreview.Draw(g, b, w);
+                } else if (w.Type == "system_monitor") {
                     string[] keys = ["cpu", "gpu", "ramUsed"], labels = ["CPU", "GPU", "RAM"];
                     Color[] colors = [Color.FromArgb(217, 70, 239), Color.FromArgb(103, 232, 249), Color.FromArgb(163, 230, 53)];
                     float cell = b.Width / 3, diameter = Math.Min(cell - 18, b.Height - 65);

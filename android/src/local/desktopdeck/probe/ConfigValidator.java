@@ -49,6 +49,9 @@ final class ConfigValidator {
                         || w.getString("label").length() > 80
                         || !w.getString("accent").matches("#[0-9a-fA-F]{6}"))
                     throw new IOException("Invalid widget");
+                if (w.optString(NotesContract.TEXT_KEY, "").length() > NotesContract.MAX_LENGTH) {
+                    throw new IOException("Notes text too long");
+                }
                 String icon = w.optString("iconId", "");
                 if (!icon.equals("")
                         && (!icon.matches("[a-f0-9]{64}") || !icons.exists(icon)))
@@ -72,7 +75,7 @@ final class ConfigValidator {
                 if (type.equals("system_monitor") || type.equals("disk_usage")) {
                     minWidth = 280;
                     minHeight = 140;
-                } else if (type.equals("media_controls")) {
+                } else if (type.equals("media_controls") || type.equals(NotesContract.TYPE)) {
                     minWidth = 240;
                     minHeight = 140;
                 } else if (type.endsWith("_monitor")) {

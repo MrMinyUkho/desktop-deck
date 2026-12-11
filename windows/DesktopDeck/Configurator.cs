@@ -216,6 +216,7 @@ public sealed class Configurator : Form {
         if (Selected is Widget w && Screen is DeckScreen screen) {
             editor.Controls.Add(Caption(WidgetNames.Display(w.Type)));
             TextField("Название", w.Label, x => w.Label = x);
+            NotesEditor.Add(editor, w, () => { Changed(); preview.Invalidate(); });
             Hint("Размер — в клетках сетки. Можно также тянуть за угол виджета.");
             Number("Ширина (клеток)", w.ColumnSpan, screen.Columns, x => ResizeTo(x, w.RowSpan));
             Number("Высота (клеток)", w.RowSpan, screen.Rows, y => ResizeTo(w.ColumnSpan, y));
@@ -392,7 +393,7 @@ public sealed class Configurator : Form {
             return;
         using var dialog = new Form { Text = "Что добавить на планшет?", Width = 620, Height = 600, StartPosition = FormStartPosition.CenterParent };
         var list = new ListBox { Dock = DockStyle.Fill, Font = new Font("Segoe UI", 12), ItemHeight = 36 };
-        string[] types = ["tablet_brightness", "master_volume", "action_button", "system_monitor", "disk_usage", "media_controls", "microphone", "game_mode", "application_volume", "audio_mixer", "mute", "clock", "battery", "connection_status", "monitoring", "label", "cpu_monitor", "gpu_monitor", "ram_monitor"];
+        string[] types = [NotesContract.Type, "tablet_brightness", "master_volume", "action_button", "system_monitor", "disk_usage", "media_controls", "microphone", "game_mode", "application_volume", "audio_mixer", "mute", "clock", "battery", "connection_status", "monitoring", "label", "cpu_monitor", "gpu_monitor", "ram_monitor"];
         list.Items.AddRange(types.Select(t => (object)new WidgetNames.Choice(t)).ToArray());
         list.SelectedIndex = 0;
         dialog.Controls.Add(list);

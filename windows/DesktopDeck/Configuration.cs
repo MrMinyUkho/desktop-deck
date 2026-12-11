@@ -62,6 +62,7 @@ public sealed class DeckConfig {
             var occupied = new bool[screen.Columns, screen.Rows];
             foreach (var w in screen.Widgets) {
                 Id(w.Id);
+                NotesContract.Validate(w);
                 if (!widgetIds.Add(w.Id) || !Widget.Types.Contains(w.Type) || w.Label.Length > 80 || !Regex.IsMatch(w.Accent, "^#[0-9a-fA-F]{6}$"))
                     throw new InvalidDataException("Неверный виджет/ID/цвет.");
                 if (w.Column < 0 || w.Row < 0 || w.ColumnSpan < 1 || w.RowSpan < 1 || w.ColumnSpan > screen.Columns || w.RowSpan > screen.Rows || w.Column > screen.Columns - w.ColumnSpan || w.Row > screen.Rows - w.RowSpan)
@@ -264,8 +265,8 @@ public sealed class DeckScreen {
     [Browsable(false)] public List<Widget> Widgets { get; set; } = [];
     public override string ToString() => Name;
 }
-public sealed class Widget {
-    public static readonly string[] Types = ["disk_usage", "system_monitor", "media_controls", "action_button", "master_volume", "application_volume", "audio_mixer", "tablet_brightness", "microphone", "mute", "cpu_monitor", "gpu_monitor", "ram_monitor", "game_mode", "monitoring", "connection_status", "clock", "label", "battery"];
+public sealed partial class Widget {
+    public static readonly string[] Types = [NotesContract.Type, "disk_usage", "system_monitor", "media_controls", "action_button", "master_volume", "application_volume", "audio_mixer", "tablet_brightness", "microphone", "mute", "cpu_monitor", "gpu_monitor", "ram_monitor", "game_mode", "monitoring", "connection_status", "clock", "label", "battery"];
     [Browsable(false)] public string Id { get; set; } = Guid.NewGuid().ToString("N");
     [TypeConverter(typeof(WidgetTypeConverter)), RefreshProperties(RefreshProperties.All)] public string Type { get; set; } = "action_button"; public string Label { get; set; } = "Button"; public string Accent { get; set; } = "#A855F7";
     public int Column {
